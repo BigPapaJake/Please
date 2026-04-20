@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f0f0f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>IRON LOG</title>
+  <link rel="manifest" href="manifest.json" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Barlow+Condensed:wght@300;500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0f0f0f;
+      --bg2: #1a1a1a;
+      --bg3: #242424;
+      --border: #2e2e2e;
+      --text: #f0ede6;
+      --muted: #888;
+      --accent: #e8d5a3;
+      --accent2: #c4a96b;
+      --danger: #c0392b;
+      --green: #2ecc71;
+      --font-display: 'Barlow Condensed', sans-serif;
+      --font-mono: 'Space Mono', monospace;
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font-mono); }
+
+    #app { display: flex; flex-direction: column; height: 100vh; max-width: 480px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    header h1 {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 32px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      line-height: 1;
+    }
+    header .sub {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    /* Nav */
+    nav {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg);
+    }
+    nav button {
+      flex: 1;
+      padding: 12px 4px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color 0.15s, border-color 0.15s;
+    }
+    nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+    nav button:hover { color: var(--text); }
+
+    /* Content */
+    main { flex: 1; overflow-y: auto; padding: 20px; }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* --- LOG TAB --- */
+    .section-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 2px;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      padding: 10px 12px;
+      border-radius: 4px;
+      outline: none;
+      transition: border-color 0.15s;
+      -webkit-appearance: none;
+    }
+    .form-group input:focus,
+    .form-group select:focus { border-color: var(--accent2); }
+    .form-group select option { background: var(--bg2); }
+
+    .input-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+    .btn-primary {
+      width: 100%;
+      background: var(--accent);
+      color: #0f0f0f;
+      border: none;
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 16px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      padding: 14px;
+      border-radius: 4px;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.15s;
+    }
+    .btn-primary:hover { background: var(--accent2); }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .flash {
+      background: var(--bg2);
+      border: 1px solid var(--green);
+      color: var(--green);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border-radius: 4px;
+      margin-top: 12px;
+      display: none;
+    }
+    .flash.show { display: block; }
+
+    /* --- HISTORY TAB --- */
+    .day-group { margin-bottom: 24px; }
+    .day-label {
+      font-family: var(--font-display);
+      font-size: 11px;
+      letter-spacing: 3px;
+      color: var(--accent2);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .set-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+    .set-row .exercise-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+      letter-spacing: 1px;
+    }
+    .set-row .set-details {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+    .set-row .set-weight {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 18px;
+      color: var(--accent);
+    }
+    .set-row .pr-badge {
+      font-size: 9px;
+      letter-spacing: 1px;
+      background: var(--accent);
+      color: #0f0f0f;
+      padding: 2px 6px;
+      border-radius: 2px;
+      font-family: var(--font-display);
+      font-weight: 700;
+      margin-left: 8px;
+    }
+    .btn-delete {
+      background: none;
+      border: none;
+      color: var(--border);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 0 0 0 12px;
+      transition: color 0.15s;
+      line-height: 1;
+    }
+    .btn-delete:hover { color: var(--danger); }
+
+    .empty-state {
+      text-align: center;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      padding: 40px 0;
+    }
+
+    /* --- PRs TAB --- */
+    .pr-card {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .pr-card .pr-exercise {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: 1px;
+    }
+    .pr-card .pr-info {
+      font-size: 10px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-family: var(--font-mono);
+    }
+    .pr-card .pr-weight {
+      font-family: var(--font-display);
+      font-weight: 900;
+      font-size: 28px;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .pr-card .pr-unit {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: right;
+      font-family: var(--font-display);
+    }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>IRON LOG</h1>
+    <span class="sub">lift tracker</span>
+  </header>
+
+  <nav>
+    <button class="active" onclick="switchTab('log')">Log</button>
+    <button onclick="switchTab('history')">History</button>
+    <button onclick="switchTab('prs')">PRs</button>
+  </nav>
+
+  <main>
+
+    <!-- LOG -->
+    <div class="view active" id="view-log">
+      <div class="form-group">
+        <label>Exercise</label>
+        <select id="exercise-select" onchange="handleExerciseChange()">
+          <optgroup label="Main Lifts">
+            <option value="Squat">Squat</option>
+            <option value="Bench Press">Bench Press</option>
+            <option value="Deadlift">Deadlift</option>
+            <option value="Overhead Press">Overhead Press</option>
+          </optgroup>
+          <optgroup label="Accessory">
+            <option value="Barbell Row">Barbell Row</option>
+            <option value="Romanian Deadlift">Romanian Deadlift</option>
+            <option value="Incline Bench">Incline Bench</option>
+            <option value="Pullup">Pullup</option>
+            <option value="Dip">Dip</option>
+            <option value="Leg Press">Leg Press</option>
+            <option value="Lat Pulldown">Lat Pulldown</option>
+            <option value="Cable Row">Cable Row</option>
+            <option value="Tricep Pushdown">Tricep Pushdown</option>
+            <option value="Curl">Curl</option>
+          </optgroup>
+          <option value="custom">+ Custom...</option>
+        </select>
+      </div>
+
+      <div class="form-group" id="custom-group" style="display:none;">
+        <label>Custom Exercise Name</label>
+        <input type="text" id="custom-exercise" placeholder="e.g. Hack Squat" />
+      </div>
+
+      <div class="input-row">
+        <div class="form-group">
+          <label>Weight (lbs)</label>
+          <input type="number" id="weight" placeholder="225" min="0" step="5" />
+        </div>
+        <div class="form-group">
+          <label>Sets</label>
+          <input type="number" id="sets" placeholder="3" min="1" max="20" />
+        </div>
+        <div class="form-group">
+          <label>Reps</label>
+          <input type="number" id="reps" placeholder="5" min="1" max="100" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Notes (optional)</label>
+        <input type="text" id="notes" placeholder="felt strong, paused last set..." />
+      </div>
+
+      <button class="btn-primary" onclick="logSet()">Log Set</button>
+      <div class="flash" id="flash">Set logged</div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="view" id="view-history">
+      <div id="history-content"></div>
+    </div>
+
+    <!-- PRs -->
+    <div class="view" id="view-prs">
+      <div id="prs-content"></div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+  const STORAGE_KEY = 'ironlog_v1';
+
+  function loadData() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; }
+    catch { return []; }
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function switchTab(tab) {
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('view-' + tab).classList.add('active');
+    document.querySelectorAll('nav button')[['log','history','prs'].indexOf(tab)].classList.add('active');
+    if (tab === 'history') renderHistory();
+    if (tab === 'prs') renderPRs();
+  }
+
+  function handleExerciseChange() {
+    const val = document.getElementById('exercise-select').value;
+    document.getElementById('custom-group').style.display = val === 'custom' ? 'block' : 'none';
+  }
+
+  function getExerciseName() {
+    const sel = document.getElementById('exercise-select').value;
+    if (sel === 'custom') return document.getElementById('custom-exercise').value.trim();
+    return sel;
+  }
+
+  function logSet() {
+    const exercise = getExerciseName();
+    const weight = parseFloat(document.getElementById('weight').value);
+    const sets = parseInt(document.getElementById('sets').value);
+    const reps = parseInt(document.getElementById('reps').value);
+    const notes = document.getElementById('notes').value.trim();
+
+    if (!exercise || isNaN(weight) || isNaN(sets) || isNaN(reps)) {
+      alert('Fill in exercise, weight, sets, and reps.');
+      return;
+    }
+
+    const data = loadData();
+    data.unshift({
+      id: Date.now(),
+      exercise,
+      weight,
+      sets,
+      reps,
+      notes,
+      timestamp: new Date().toISOString()
+    });
+    saveData(data);
+
+    const flash = document.getElementById('flash');
+    const isPR = checkIsPR(exercise, weight, data);
+    flash.textContent = isPR ? '🏆 New PR! ' + weight + ' lbs' : 'Set logged — ' + weight + ' lbs × ' + sets + '×' + reps;
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 2500);
+
+    document.getElementById('weight').value = '';
+    document.getElementById('sets').value = '';
+    document.getElementById('reps').value = '';
+    document.getElementById('notes').value = '';
+  }
+
+  function checkIsPR(exercise, weight, data) {
+    const prev = data.filter((e, i) => i > 0 && e.exercise === exercise);
+    if (!prev.length) return true;
+    return weight > Math.max(...prev.map(e => e.weight));
+  }
+
+  function isPREntry(entry, allData) {
+    const idx = allData.indexOf(entry);
+    const later = allData.filter((e, i) => i < idx && e.exercise === entry.exercise);
+    const earlier = allData.filter((e, i) => i > idx && e.exercise === entry.exercise);
+    if (!earlier.length) return true;
+    return entry.weight > Math.max(...earlier.map(e => e.weight)) &&
+           (later.length === 0 || entry.weight >= Math.max(...later.map(e => e.weight)));
+  }
+
+  function renderHistory() {
+    const data = loadData();
+    const el = document.getElementById('history-content');
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state">No sets logged yet</div>';
+      return;
+    }
+
+    const byDay = {};
+    data.forEach(entry => {
+      const d = new Date(entry.timestamp);
+      const key = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+      if (!byDay[key]) byDay[key] = [];
+      byDay[key].push(entry);
+    });
+
+    el.innerHTML = Object.entries(byDay).map(([day, entries]) => `
+      <div class="day-group">
+        <div class="day-label">${day}</div>
+        ${entries.map(e => `
+          <div class="set-row">
+            <div>
+              <div class="exercise-name">${e.exercise}${isPREntry(e, data) ? '<span class="pr-badge">PR</span>' : ''}</div>
+              <div class="set-details">${e.sets} × ${e.reps} reps${e.notes ? ' · ' + e.notes : ''}</div>
+            </div>
+            <div style="display:flex;align-items:center;">
+              <div>
+                <div class="set-weight">${e.weight}</div>
+                <div style="font-size:9px;color:var(--muted);text-align:right;font-family:var(--font-display)">LBS</div>
+              </div>
+              <button class="btn-delete" onclick="deleteEntry(${e.id})">×</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  }
+
+  function deleteEntry(id) {
+    const data = loadData().filter(e => e.id !== id);
+    saveData(data);
+    renderHistory();
+  }
+
+  function renderPRs() {
+    const data = loadData();
+    const el = document.getElementById('prs-content');
+    if (!data.length) {
+      el.innerHTML = '<div class="empty-state">No lifts logged yet</div>';
+      return;
+    }
+
+    const prMap = {};
+    data.forEach(e => {
+      if (!prMap[e.exercise] || e.weight > prMap[e.exercise].weight) {
+        prMap[e.exercise] = e;
+      }
+    });
+
+    const sorted = Object.values(prMap).sort((a, b) => {
+      const order = ['Squat','Bench Press','Deadlift','Overhead Press'];
+      const ai = order.indexOf(a.exercise), bi = order.indexOf(b.exercise);
+      if (ai !== -1 && bi !== -1) return ai - bi;
+      if (ai !== -1) return -1;
+      if (bi !== -1) return 1;
+      return a.exercise.localeCompare(b.exercise);
+    });
+
+    el.innerHTML = `
+      <div class="section-label" style="margin-bottom:16px;">Personal Records</div>
+      ${sorted.map(e => `
+        <div class="pr-card">
+          <div>
+            <div class="pr-exercise">${e.exercise}</div>
+            <div class="pr-info">${e.sets}×${e.reps} · ${new Date(e.timestamp).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})}</div>
+          </div>
+          <div style="text-align:right;">
+            <div class="pr-weight">${e.weight}</div>
+            <div class="pr-unit">LBS</div>
+          </div>
+        </div>
+      `).join('')}
+    `;
+  }
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
